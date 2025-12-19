@@ -1,0 +1,14 @@
+TRACKING ERROR ANALYSIS
+============================================================
+
+RMSE (Root Mean Square Error):
+  X-axis: 0.310319 m
+  Y-axis: 0.329681 m
+  Z-axis: 0.125862 m
+  Total:  0.469924 m
+
+Maximum Absolute Error:
+  X-axis: 1.138531 m
+  Y-axis: 1.117868 m
+  Z-axis: 0.496171 m
+  Total:  1.451983 m

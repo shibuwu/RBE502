@@ -1,0 +1,364 @@
+\documentclass[11pt]{article}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage[margin=1in]{geometry}
+\usepackage{hyperref}
+
+\title{RBE 502 - Robot Control\\Final Project Report\\Crazyflie Quadrotor Trajectory Tracking}
+\author{Shibani Senthilbabu}
+\date{December 9, 2025}
+
+\begin{document}
+
+\maketitle
+
+\section{Real-World Flight Test Results}
+
+\subsection{Experimental Setup}
+
+\textbf{Hardware:} Crazyflie 2.0 quadrotor \\
+\textbf{Location:} Washburn WB108 flying space \\
+\textbf{Trajectory:} Circular path, approximately 22 seconds duration \\
+\textbf{Controllers tested:}
+\begin{itemize}
+    \item Baseline PD controller
+    \item Modified PD with derivative gain (Kd) reduced by 30\%
+\end{itemize}
+
+\subsection{Controller and Gain Sets}
+
+The baseline gain set, tuned to provide the best tracking performance, is:
+\begin{align*}
+K_p^{pos,base} &= [0.55,\ 0.55,\ 1.20], \\
+K_d^{pos,base} &= [0.336,\ 0.336,\ 0.63],
+\end{align*}
+
+The modified gain set with derivative gain reduced by 30\% is:
+\begin{align*}
+K_p^{pos,mod} &= [0.55,\ 0.55,\ 1.20], \\
+K_d^{pos,mod} &= [0.235,\ 0.235,\ 0.441],
+\end{align*}
+
+\subsection{Performance Results}
+
+Figure~\ref{fig:baseline} shows the baseline PD controller performance, and Figure~\ref{fig:reduced_kd} shows the modified controller with Kd reduced by 30\%.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{baseline_flight_performance.png}
+    \caption{Baseline PD Controller - Position, velocity, attitude, and angular velocity tracking.}
+    \label{fig:baseline}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{reduced_kd_flight_performance.png}
+    \caption{PD with Kd Reduced by 30\% - Position, velocity, attitude, and angular velocity tracking.}
+    \label{fig:reduced_kd}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{flight_comparison_plots.png}
+    \caption{Side-by-side comparison of baseline (blue) and reduced Kd (red) controllers.}
+    \label{fig:comparison}
+\end{figure}
+
+\subsection{Root Mean Square Error (RMSE)}
+
+\begin{table}[H]
+\centering
+\caption{Tracking Error RMSE Comparison}
+\label{tab:rmse}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Metric} & \textbf{Baseline PD} & \textbf{Kd Reduced 30\%} & \textbf{Change} \\ \midrule
+\textbf{Position RMSE (m)} & & & \\
+X & 0.015037 & 0.014789 & +1.65\% \\
+Y & 0.005553 & 0.005532 & +0.38\% \\
+Z & 0.076482 & 0.073292 & +4.17\% \\
+\textbf{Total} & \textbf{0.078143} & \textbf{0.074973} & \textbf{+4.06\%} \\ \midrule
+\textbf{Velocity RMSE (m/s)} & & & \\
+Vx & 0.020644 & 0.021520 & -4.24\% \\
+Vy & 0.015879 & 0.017951 & -13.05\% \\
+Vz & 0.105659 & 0.125096 & -18.39\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Gain Tuning Analysis}
+
+\subsection{Motivation for Reducing Kd}
+
+The derivative gain (Kd) was reduced by 30\% based on observations from initial flight tests:
+
+\begin{itemize}
+    \item \textbf{Sensor noise amplification}: Derivative action on noisy velocity measurements caused excessive control corrections.
+    \item \textbf{Over-damping in altitude control}: The baseline Kd made altitude response sluggish.
+    \item \textbf{Sim-to-real gap}: Simulation lacks realistic sensor noise, leading to overly aggressive derivative gains.
+\end{itemize}
+
+\subsection{Effect on Tracking Performance}
+
+\subsubsection{Position Tracking - Improved}
+
+Reducing Kd by 30\% improved position tracking performance:
+
+\begin{itemize}
+    \item \textbf{Total position RMSE}: Reduced from 0.078143 m to 0.074973 m (4.06\% improvement).
+    \item \textbf{Z-axis (altitude)}: Largest improvement at 4.17\%, indicating the baseline controller over-corrected altitude errors.
+    \item \textbf{Horizontal axes (X, Y)}: Modest improvements of 1.65\% and 0.38\%.
+    \item \textbf{Steady-state error}: The modified controller achieved lower error (0.02-0.03 m) compared to baseline (0.03-0.04 m).
+\end{itemize}
+
+\subsubsection{Velocity Tracking - Trade-off}
+
+The reduced Kd resulted in increased velocity RMSE:
+
+\begin{itemize}
+    \item \textbf{Less damping}: Lower derivative gain means less damping of velocity oscillations.
+    \item \textbf{Z-velocity}: 18.39\% increase in RMSE reflects reduced altitude damping.
+    \item \textbf{Acceptable trade-off}: For trajectory tracking, position accuracy is more important than velocity smoothness.
+\end{itemize}
+
+\subsection{How Gain Tuning Affected Controller Performance}
+
+\subsubsection{\textbf{Baseline Controller (Higher Kd):}}
+\begin{itemize}
+    \item Over-reacted to sensor noise in velocity measurements.
+    \item Applied excessive corrective control, fighting noise rather than true errors.
+    \item Resulted in sluggish response to actual position deviations.
+    \item Higher steady-state position error.
+\end{itemize}
+
+\subsubsection{\textbf{Modified Controller (Reduced Kd):}}
+\begin{itemize}
+    \item Less sensitive to noisy velocity estimates.
+    \item More responsive to true position errors.
+    \item Faster convergence to desired trajectory.
+    \item Improved position accuracy at the cost of more velocity variation.
+\end{itemize}
+
+\subsubsection{\textbf{Physical Interpretation:}}
+
+Reducing Kd by 30\% decreased the controller's reaction to velocity changes. This was beneficial because:
+
+\begin{enumerate}
+    \item \textbf{Noise rejection}: Real sensors produce noisy velocity estimates. High Kd amplifies this noise, causing the controller to fight measurement artifacts rather than true disturbances.
+    \item \textbf{Faster position correction}: With less derivative action resisting motion, the controller could more quickly correct position errors.
+    \item \textbf{Better tracking}: The reduced Kd allowed the quadrotor to follow the trajectory more accurately, especially in altitude control where the improvement was most significant.
+\end{enumerate}
+
+The trade-off was increased velocity variations, but this did not significantly impact overall trajectory tracking quality since position accuracy improved.
+
+\section{Bonus: LQR Controller Design and Comparison}
+
+The weighting matrices were selected to prioritize position tracking accuracy:
+\begin{align*}
+Q &= \text{diag}([70500,\ 70500,\ 300,\ 8,\ 8,\ 1.5,\ 35,\ 50,\ 27,\ 21,\ 21,\ 3.5]), \\
+R &= \text{diag}([10.5,\ 8.5,\ 8.5,\ 4.2]).
+\end{align*}
+
+\subsection{How Q and R Shape System Response}
+
+The choice of Q and R matrices directly affects convergence speed, control smoothness, and overshoot characteristics:
+
+\textbf{Q Matrix (State Penalty):}
+\begin{itemize}
+    \item \textbf{Position weights (70500, 70500, 300)}: Extremely high penalties on horizontal position errors (235× larger than altitude) drive \textbf{fast convergence} to the desired trajectory. This aggressive tuning minimizes steady-state error but increases susceptibility to oscillations on smooth paths.
+    \item \textbf{Attitude weights (8, 8, 1.5)}: Moderate penalties maintain stable orientation without excessive corrective action, \textbf{reducing overshoot} in roll and pitch angles.
+    \item \textbf{Velocity weights (35, 50, 27)}: Penalizing velocity deviations provides \textbf{damping}, preventing overshoot during transients. The ratio of velocity-to-position weights (0.0005-0.09) influences how aggressively the controller slows down when approaching the target.
+    \item \textbf{Angular velocity weights (21, 21, 3.5)}: Additional damping on rotational rates ensures \textbf{smooth attitude changes} and prevents oscillatory spinning motions.
+\end{itemize}
+
+\textbf{R Matrix (Control Effort Penalty):}
+\begin{itemize}
+    \item \textbf{Small values (4.2-10.5)}: Low penalties on control effort allow \textbf{aggressive control action}, enabling rapid response to tracking errors at the cost of higher actuator usage and potential control signal oscillations.
+    \item \textbf{Trade-off}: Reducing R increases control authority (faster convergence) but may cause \textbf{chattering} and actuator saturation. The selected values balance responsiveness against control smoothness.
+\end{itemize}
+
+\textbf{Overall Effect:}
+The aggressive Q/R ratio (6700-16700:1 for position states) prioritizes fast error correction over smooth control. This tuning achieves rapid convergence (settling time $<$ 2s) and minimal steady-state error on diamond trajectories, but causes oscillations on smooth circular paths where gentler control would be more effective.
+
+\subsection{Simulation Performance Comparison}
+
+\subsubsection{Trajectory Tests}
+
+Both PD and LQR controllers were tested in simulation on two trajectories at multiple durations to evaluate performance under different time constraints:
+\begin{itemize}
+    \item \textbf{Circle trajectory}: Tested at 15s (longer duration) and 14s (shorter duration)
+    \item \textbf{Diamond trajectory}: Tested at 10s (longer duration) and 6s (shorter duration)
+\end{itemize}
+
+This multi-duration testing revealed a critical finding: controller performance is strongly duration-dependent, with LQR excelling under tight time constraints and PD performing better for sustained flight.
+
+\subsubsection{Circle Trajectory Results}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{circlepd_15s.png}
+        \caption{Circle trajectory - PD controller (15s)}
+        \label{fig:circle_pd}
+    \end{minipage}\hfill
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{circlelqr_15s.png}
+        \caption{Circle trajectory - LQR controller (15s)}
+        \label{fig:circle_lqr}
+    \end{minipage}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{circlepd_14.png}
+        \caption{Circle trajectory - PD controller (14s)}
+        \label{fig:circle_pd}
+    \end{minipage}\hfill
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{circleLQR_14.png}
+        \caption{Circle trajectory - LQR controller (14s)}
+        \label{fig:circle_lqr}
+    \end{minipage}
+\end{figure}
+\begin{table}[H]
+\centering
+\caption{Circle Trajectory - RMSE Comparison at Different Durations}
+\label{tab:circle_rmse}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Duration} & \textbf{Metric} & \textbf{PD} & \textbf{LQR} & \textbf{Winner} \\ \midrule
+\multirow{4}{*}{\textbf{15s (Longer)}}
+& X RMSE (m) & 0.005778 & 0.033455 & PD (-82.7\%) \\
+& Y RMSE (m) & 0.005590 & 0.034725 & PD (-83.9\%) \\
+& Z RMSE (m) & 0.012932 & 0.011644 & LQR (+11.1\%) \\
+& \textbf{Total RMSE} & \textbf{0.015227} & \textbf{0.049605} & \textbf{PD (-69.3\%)} \\ \midrule
+\multirow{4}{*}{\textbf{14s (Shorter)}}
+& X RMSE (m) & 0.464929 & 0.007835 & LQR (+98.3\%) \\
+& Y RMSE (m) & 0.777173 & 0.012880 & LQR (+98.3\%) \\
+& Z RMSE (m) & 0.012345 & 0.035895 & PD (+65.6\%) \\
+& \textbf{Total RMSE} & \textbf{0.892414} & \textbf{0.040285} & \textbf{LQR (+95.5\%)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Diamond Trajectory Results}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{diamondpd_10s.png}
+        \caption{Diamond trajectory - PD controller (10s)}
+        \label{fig:diamond_pd}
+    \end{minipage}\hfill
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{diamondlqr_10s.png}
+        \caption{Diamond trajectory - LQR controller (10s)}
+        \label{fig:diamond_lqr}
+    \end{minipage}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{diamondpd_6.png}
+        \caption{Diamond trajectory - PD controller (6s)}
+        \label{fig:diamond_pd}
+    \end{minipage}\hfill
+    \begin{minipage}{0.48\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{diamondLQR_6.png}
+        \caption{Diamond trajectory - LQR controller (6s)}
+        \label{fig:diamond_lqr}
+    \end{minipage}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Diamond Trajectory - RMSE Comparison at Different Durations}
+\label{tab:diamond_rmse}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Duration} & \textbf{Metric} & \textbf{PD} & \textbf{LQR} & \textbf{Winner} \\ \midrule
+\multirow{4}{*}{\textbf{10s (Longer)}}
+& X RMSE (m) & 0.001359 & 0.001578 & PD (-13.9\%) \\
+& Y RMSE (m) & 0.006087 & 0.011034 & PD (-44.8\%) \\
+& Z RMSE (m) & 0.014904 & 0.012870 & LQR (+15.8\%) \\
+& \textbf{Total RMSE} & \textbf{0.016157} & \textbf{0.017025} & \textbf{PD (-5.1\%)} \\ \midrule
+\multirow{4}{*}{\textbf{6s (Shorter)}}
+& X RMSE (m) & 0.444113 & 0.003966 & LQR (+99.1\%) \\
+& Y RMSE (m) & 0.729606 & 0.012087 & LQR (+98.3\%) \\
+& Z RMSE (m) & 0.011734 & 0.033968 & PD (+65.5\%) \\
+& \textbf{Total RMSE} & \textbf{0.848047} & \textbf{0.037503} & \textbf{LQR (+95.6\%)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Analysis and Discussion}
+
+\subsubsection{Controller Performance Comparison}
+
+The simulation results reveal a \textbf{critical duration-dependent performance characteristic}: controller superiority reverses dramatically based on trajectory duration.
+
+\textbf{Longer Duration Tests (Circle 15s, Diamond 10s):}
+The PD controller significantly outperformed LQR on both trajectories:
+\begin{itemize}
+    \item \textbf{Circle (15s)}: PD achieved 69.3\% better tracking (0.015227m vs 0.049605m), with superior horizontal tracking (X: 82.7\%, Y: 83.9\% better) despite LQR's altitude advantage (11.1\%).
+    \item \textbf{Diamond (10s)}: PD maintained a narrow 5.1\% edge (0.016157m vs 0.017025m), with both controllers achieving sub-2cm errors. PD excelled horizontally (X: 13.9\%, Y: 44.8\% better), while LQR showed better altitude control (15.8\%).
+\end{itemize}
+
+At longer durations, PD's simpler control law provided better damping and avoided oscillations on smooth trajectories, where LQR's aggressive Q-matrix tuning (70500 horizontal position weight) caused excessive corrective action.
+
+\textbf{Shorter Duration Tests (Circle 14s, Diamond 6s):}
+The performance reversed dramatically—LQR dominated with over 95\% improvement:
+\begin{itemize}
+    \item \textbf{Circle (14s)}: LQR achieved 95.5\% better tracking (0.040285m vs 0.892414m), with exceptional horizontal accuracy (X: 98.3\%, Y: 98.3\% better). PD exhibited large tracking errors with 0.89m total RMSE.
+    \item \textbf{Diamond (6s)}: LQR maintained 95.6\% superiority (0.037503m vs 0.848047m), again with near-perfect horizontal tracking (X: 99.1\%, Y: 98.3\% better). PD showed 0.85m total error.
+\end{itemize}
+
+At shorter durations, LQR's aggressive tuning became advantageous—the high Q-matrix weights enabled rapid convergence and precise tracking. The PD controller exhibited slower convergence, resulting in large tracking errors.
+
+\textbf{Key Observations:}
+\begin{itemize}
+    \item \textbf{Duration is the decisive factor}: Trajectory duration determines which controller achieves superior performance. LQR excels at shorter durations ($<$15s for circle, $<$10s for diamond), while PD performs better at longer durations.
+    \item \textbf{Convergence speed vs. damping trade-off}: LQR's aggressive Q/R tuning prioritizes rapid error correction at the cost of oscillations during longer trajectories. PD's gentler control provides smooth tracking at longer durations but exhibits slower convergence at shorter durations.
+    \item \textbf{Altitude control}: LQR achieved 11-16\% better Z-axis tracking in longer duration tests, though this advantage was offset by large X-Y errors in shorter duration tests where PD's convergence was insufficient.
+\end{itemize}
+
+\subsubsection{Trade-offs}
+
+\textbf{PD Controller:}
+\begin{itemize}
+    \item Simple implementation with intuitive gain tuning
+    \item Lower computational cost (no matrix computations required)
+    \item Superior performance at longer trajectory durations (69.3\% better on 15s circle, 5.1\% better on 10s diamond)
+    \item Better damping characteristics on smooth trajectories, avoiding oscillations
+    \item Consistent low errors (0.015-0.016m) at longer durations
+    \item Poor performance at shorter durations due to slower convergence (0.85-0.89m errors)
+\end{itemize}
+
+\textbf{LQR Controller:}
+\begin{itemize}
+    \item Optimal control with guaranteed stability from ARE solution
+    \item Systematic design via Q and R matrix tuning
+    \item Simultaneously optimizes multiple objectives (tracking, stability, control effort)
+    \item Exceptional performance at shorter trajectory durations (95.5\% better on 14s circle, 95.6\% better on 6s diamond)
+    \item Fast convergence enabled by aggressive Q-matrix tuning (70500 horizontal position weight)
+    \item Superior altitude control (11-16\% better Z-axis tracking at longer durations)
+    \item Oscillatory behavior on smooth trajectories at longer durations (3.3× worse on 15s circle)
+\end{itemize}
+
+\section{Conclusion}
+
+Real-world flight tests demonstrated that reducing the derivative gain by 30\% improved position tracking RMSE by 4.06\% (from 0.078 m to 0.075 m). The altitude tracking showed the largest improvement at 4.17\%. This gain reduction addressed sensor noise amplification issues present in the baseline controller, allowing more responsive position correction while accepting increased velocity variations as an acceptable trade-off. The results highlight the importance of real-world tuning to address the sim-to-real gap, particularly regarding derivative gains that are sensitive to sensor noise.
+
+The LQR controller implementation demonstrated systematic optimal control synthesis through linearization around hover and Riccati equation solution. Simulation comparisons at multiple durations revealed a \textbf{critical duration-dependent performance characteristic}: LQR excels at shorter trajectory durations (95.5-95.6\% better at 6-14s), while PD performs better at longer durations (69.3\% better for circle at 15s, 5.1\% better for diamond at 10s). This finding demonstrates that theoretical optimality does not guarantee universal performance superiority—LQR's aggressive Q-matrix tuning (70500 weight on horizontal position) enables rapid convergence beneficial for shorter trajectories but causes oscillations on longer smooth trajectories where PD's simpler control law provides superior damping. The results indicate that controller selection should be based on expected trajectory duration characteristics rather than theoretical optimality alone.
+\end{document}

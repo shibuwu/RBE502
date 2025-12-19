@@ -1,0 +1,26 @@
+TRACKING ERROR ANALYSIS
+============================================================
+
+POSITION RMSE (Root Mean Square Error):
+  X-axis: 0.258315 m
+  Y-axis: 0.252628 m
+  Z-axis: 0.033181 m
+  Total:  0.362834 m
+
+VELOCITY RMSE (Root Mean Square Error):
+  X-axis: 0.507744 m/s
+  Y-axis: 0.545013 m/s
+  Z-axis: 0.036738 m/s
+  Total:  0.745783 m/s
+
+Maximum Absolute POSITION Error:
+  X-axis: 0.883146 m
+  Y-axis: 0.961009 m
+  Z-axis: 0.097449 m
+  Total:  1.006853 m
+
+Maximum Absolute VELOCITY Error:
+  X-axis: 1.996995 m/s
+  Y-axis: 1.810899 m/s
+  Z-axis: 0.204090 m/s
+  Total:  2.001259 m/s
